@@ -16,20 +16,27 @@ const createJestConfig = nextJest({
 // Add any custom config to be passed to Jest
 const config = {
   // Indicates whether the coverage information should be collected while executing the test
-  collectCoverage: true,
+  collectCoverage: false,
   // The directory where Jest should output its coverage files
   coverageDirectory: "coverage",
   coverageProvider: 'v8',
   testEnvironment: 'jsdom',
+  reporters: [
+    'default',
+    'jest-junit'
+  ],
+  testMatch: [
+    '<rootDir>/tests/**/*.test.{js,jsx,ts,tsx}',
+  ],
   moduleNameMapper: {
-    '^uuid$': require.resolve('uuid'),
     '^@/(.*)$': '<rootDir>/src/$1',
   },
   transform: {
     '^.+\\.(js|jsx|ts|tsx)$': ['babel-jest', { presets: ['next/babel'] }],
   },
   transformIgnorePatterns: [
-    'node_modules/(?!(@auth/core|next-auth|uuid|@auth/core/.*|next-auth/.*)/)',
+    // nanoid, next-auth and @auth/core ship ES modules, so jest transforms them.
+    'node_modules/(?!(nanoid|@auth/core|next-auth|@auth/core/.*|next-auth/.*)/)',
   ],
   moduleFileExtensions: ['js', 'jsx', 'ts', 'tsx', 'json', 'node'],
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],

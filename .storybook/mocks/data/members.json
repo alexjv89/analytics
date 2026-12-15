@@ -1,0 +1,7 @@
+[
+  { "id": "mem_1", "access": "admin", "user": { "id": "user_1", "name": "John Doe", "email": "john.doe@cashflowy.com" } },
+  { "id": "mem_2", "access": "member", "user": { "id": "user_2", "name": "Jane Smith", "email": "jane.smith@cashflowy.com" } },
+  { "id": "mem_3", "access": "member", "user": { "id": "user_3", "name": "Arjun Rao", "email": "arjun.rao@cashflowy.com" } },
+  { "id": "mem_4", "access": "member", "user": { "id": "user_4", "name": "Priya Nair", "email": "priya.nair@cashflowy.com" } },
+  { "id": "mem_5", "access": "member", "user": null }
+]

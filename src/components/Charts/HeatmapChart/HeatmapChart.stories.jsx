@@ -1,5 +1,7 @@
 // 1. Component import (always first)
 import { HeatmapChart } from '../index';
+// .storybook/main.mjs replaces ./action with fn() mocks
+import { getData } from './action';
 
 // Mock data for stories
 const mockData = [
@@ -159,17 +161,12 @@ const mockData = [
   }
 ];
 
-// Mock the server action for Storybook
-jest.mock('./action', () => ({
-  getData: jest.fn(() => Promise.resolve({
-    status: 'success',
-    data: mockData
-  }))
-}));
-
 export default {
   title: 'Charts/HeatmapChart',
   component: HeatmapChart,
+  beforeEach: () => {
+    getData.mockResolvedValue({ status: 'success', data: mockData });
+  },
   parameters: {
     layout: 'padded',
     docs: {

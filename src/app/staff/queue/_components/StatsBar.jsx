@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 
 export default function StatsBar({ stats }) {
-  const { total, byState, currentPage, pageSize, includeArchive } = stats;
+  const { total, byState, currentPage, pageSize } = stats;
   
   // Calculate percentages
   const getPercentage = (count) => {
@@ -42,7 +42,7 @@ export default function StatsBar({ stats }) {
             <div className="text-sm">
               <span className="font-medium">{total.toLocaleString()}</span>
               <span className="text-muted-foreground ml-1">
-                {includeArchive ? 'archived jobs' : 'jobs total'}
+                jobs total
               </span>
             </div>
             

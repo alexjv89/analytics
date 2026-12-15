@@ -36,7 +36,7 @@ export const Default = {
   args: {
     viewAs: 'table',
   },
-  render: (args) => {
+  render: function Render(args) {
     const [viewAs, setViewAs] = useState(args.viewAs);
     return (
       <TableOrCards
@@ -58,7 +58,7 @@ export const DefaultCards = {
   args: {
     viewAs: 'cards',
   },
-  render: (args) => {
+  render: function Render(args) {
     const [viewAs, setViewAs] = useState(args.viewAs);
     return (
       <TableOrCards
@@ -80,7 +80,7 @@ export const WithContext = {
   args: {
     viewAs: 'table',
   },
-  render: (args) => {
+  render: function Render(args) {
     const [viewAs, setViewAs] = useState(args.viewAs);
     return (
       <div className="space-y-4">
@@ -118,7 +118,7 @@ export const InPageHeader = {
   args: {
     viewAs: 'cards',
   },
-  render: (args) => {
+  render: function Render(args) {
     const [viewAs, setViewAs] = useState(args.viewAs);
     return (
       <div className="w-full max-w-4xl space-y-4">

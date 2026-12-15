@@ -1,6 +1,5 @@
 import "server-only";
-import { registerJobHandler, getBoss, stopBoss, healthCheck } from "@/lib/queue";
-import { parseFile, detectParser } from "@/jobs";
+import { getBoss, getQueuedCount, stopBoss, healthCheck } from "@/lib/queue";
 
 let workerStarted = false;
 
@@ -18,23 +17,12 @@ export async function startWorker() {
     console.log("🔧 Initializing pg-boss worker...");
 
     // Initialize pg-boss
-    const boss = await getBoss();
+    await getBoss();
     console.log("✅ pg-boss initialized successfully");
 
-    // Register job handlers using existing Next.js code
-    console.log("📋 Registering job handlers...");
-
-    await registerJobHandler("parse_file", parseFile, {
-      teamSize: 1, // Single worker, individual job processing
-      teamConcurrency: 1, // One job at a time
-    });
-
-    await registerJobHandler("detectParser", detectParser, {
-      teamSize: 1, // Single worker, individual job processing
-      teamConcurrency: 1, // One job at a time
-    });
-
-    console.log("✅ All job handlers registered successfully");
+    // No job handlers: src/jobs exports none (parse_file and detectParser were removed), and
+    // pg-boss throws when work() gets a handler that isn't a function. Register a job's handler
+    // here with registerJobHandler() when the app gets one.
 
     // Health check
     const health = await healthCheck();
@@ -61,7 +49,7 @@ export async function startWorker() {
     if (process.env.MODE === "worker") {
       const statsInterval = setInterval(async () => {
         try {
-          const stats = await boss.getQueueSize();
+          const stats = await getQueuedCount();
           if (stats > 0) {
             console.log(`📊 Queue stats: ${stats} jobs pending`);
           }

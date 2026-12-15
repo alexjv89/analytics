@@ -22,7 +22,7 @@ export default function General({ params, org }) {
         { label: 'Project ID', value: org.id },
     ];
 
-    const GeneralContent = () => (
+    const generalContent = (
                 <Table type="sideHeader" variant="plain">
                     <TableBody>
                         {organizationData.map((item, index) => (
@@ -45,7 +45,7 @@ export default function General({ params, org }) {
                     <PageHeader header="General" />
                     <SettingsContainer
                         columnOne={<SettingsNavigation params={params} />}
-                        columnTwo={<GeneralContent />}
+                        columnTwo={generalContent}
                     />
                 </div>
 

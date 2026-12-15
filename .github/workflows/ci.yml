@@ -5,17 +5,88 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Required for dorny/test-reporter to create check runs on all trigger types
 permissions:
   contents: read
+  checks: write
+  pull-requests: write
 
 jobs:
-  check:
-    name: "Check - Build"
-    runs-on: ubuntu-latest
+  # ============================================
+  # CHECKS (always run, fail fast)
+  # ============================================
+  check-lint:
+    name: "Check - Lint"
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
       - run: npm ci
-      - run: npm run build
+      - run: npm run lint
+
+  check-types:
+    name: "Check - Types"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run typecheck
+
+  # ============================================
+  # TESTS (every push: each suite takes seconds, and a path filter can skip the tests
+  # for the change that needs them)
+  # ============================================
+  test-unit:
+    name: "Test - Unit"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Run unit tests
+        run: npm test
+      - name: Publish test results
+        uses: dorny/test-reporter@v3
+        if: always()
+        with:
+          name: "Results - Unit"
+          path: junit.xml
+          reporter: jest-junit
+
+  # Each story renders in Chromium (Vitest browser mode) and its play function runs as a test.
+  test-storybook:
+    name: "Test - Storybook"
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Cache Playwright browsers
+        uses: actions/cache@v5
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('**/package-lock.json') }}
+      - name: Install Playwright browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Run Storybook tests
+        env:
+          STORYBOOK_DISABLE_TELEMETRY: 1
+        run: npm run storybook:test -- --reporter=default --reporter=junit --outputFile.junit=junit-storybook.xml
+      - name: Publish test results
+        uses: dorny/test-reporter@v3
+        if: always()
+        with:
+          name: "Results - Storybook"
+          path: junit-storybook.xml
+          reporter: java-junit

@@ -16,53 +16,72 @@ import { deleteApiKey } from './action';
 import Link from 'next/link';
 
 
+function DeleteButton({ apiKey, orgId, onDeleted }) {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const handleDelete = async () => {
+    setLoading(true);
+    const response = await deleteApiKey({ id: apiKey.id, orgId });
+    if (response) {
+      setOpen(false);
+      setLoading(false);
+      onDeleted();
+    }
+  }
+  return (
+    <>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)} className="text-red-600 border-red-600 hover:bg-red-50">
+        Delete
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle size={20} className="text-red-500" />
+              Confirm Action
+            </DialogTitle>
+            <DialogDescription>
+              Do you want to delete the API key <strong>{apiKey.name}</strong>?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" disabled={loading} onClick={handleDelete}>
+              {loading ? 'Deleting...' : 'Delete'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function NoAPIKeysMessage() {
+  return (
+    <Alert className="mb-4">
+      <AlertTitle>You have not created any API keys yet</AlertTitle>
+      <AlertDescription>
+        <ul className="list-disc list-inside mt-2 space-y-1">
+          <li>API keys can be used for integrating this app with other applications</li>
+          <li>Click &quot;Create new API Key&quot; button above to create a new API key</li>
+          <li>Click &quot;Documentation&quot; button to read the API documentation</li>
+        </ul>
+      </AlertDescription>
+    </Alert>
+  )
+}
+
 export default function APIKeys({ api_keys, org, params }) {
   const [alertMessage, setAlertMessage] = useState(null);
   const router = useRouter();
 
-  const DeleteButton = ({ apiKey }) => {
-    const [open, setOpen] = useState(false);
-    const [loading, setLoading] = useState(false);
-
-    const handleDelete = async () => {
-      setLoading(true);
-      const response = await deleteApiKey({ id: apiKey.id, orgId: org.id });
-      if (response) {
-        setOpen(false);
-        setLoading(false);
-        setAlertMessage({ type: 'success', message: 'API Key deleted successfully' });
-        router.refresh();
-      }
-    }
-    return (
-      <>
-        <Button variant="outline" size="sm" onClick={() => setOpen(true)} className="text-red-600 border-red-600 hover:bg-red-50">
-          Delete
-        </Button>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <AlertTriangle size={20} className="text-red-500" />
-                Confirm Action
-              </DialogTitle>
-              <DialogDescription>
-                Do you want to delete the API key <strong>{apiKey.name}</strong>?
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-              <Button variant="destructive" disabled={loading} onClick={handleDelete}>
-                {loading ? 'Deleting...' : 'Delete'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </>
-    );
-  }
+  const onDeleted = () => {
+    setAlertMessage({ type: 'success', message: 'API Key deleted successfully' });
+    router.refresh();
+  };
 
   const RightButtons = () => {
     return (
@@ -78,22 +97,6 @@ export default function APIKeys({ api_keys, org, params }) {
     )
   }
 
-  const NoAPIKeysMessage = () => {
-    return (
-      <Alert className="mb-4">
-        <AlertTitle>You have not created any API keys yet</AlertTitle>
-        <AlertDescription>
-          <ul className="list-disc list-inside mt-2 space-y-1">
-            <li>API keys can be used for integrating this app with other applications</li>
-            <li>Click &quot;Create new API Key&quot; button above to create a new API key</li>
-            <li>Click &quot;Documentation&quot; button to read the API documentation</li>
-          </ul>
-        </AlertDescription>
-      </Alert>
-    )
-  }
-
-
   const breadcrumbs = [
     { text: 'Projects', href: '/projects' },
     { text: `${org.name}`, href: `/projects/${params.o_id}/settings` },
@@ -101,7 +104,7 @@ export default function APIKeys({ api_keys, org, params }) {
     { text: 'API Keys' },
   ];
 
-  const APIKeysContent = () => (
+  const apiKeysContent = (
     <div className="space-y-6">
       {alertMessage && (
         <Alert className={alertMessage.type === 'success' ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}>
@@ -128,7 +131,7 @@ export default function APIKeys({ api_keys, org, params }) {
                       <TableCell>{new Date(api_key.createdAt).toDateString()}</TableCell>
                       <TableCell>{api_key.name}</TableCell>
                       <TableCell className="font-mono text-sm">{api_key.key}</TableCell>
-                      <TableCell><DeleteButton apiKey={api_key} /></TableCell>
+                      <TableCell><DeleteButton apiKey={api_key} orgId={org.id} onDeleted={onDeleted} /></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -146,7 +149,7 @@ export default function APIKeys({ api_keys, org, params }) {
           <PageHeader header='API Keys'RightButtons={RightButtons} />
           <SettingsContainer
             columnOne={<SettingsNavigation params={params} />}
-            columnTwo={<APIKeysContent />}
+            columnTwo={apiKeysContent}
           />
         </div>
       </MainContainer>

@@ -7,9 +7,15 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# One deploy at a time: two at once run npm install in the same server folder and corrupt
+# node_modules (2026-12-11, Console down for 6 minutes).
+concurrency:
+  group: deploy-${{ github.repository }}-main
+  cancel-in-progress: false
+
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
     steps:
       - name: Checkout code
@@ -27,7 +33,14 @@ jobs:
         run: echo "${{ secrets.ENV_VARIABLES }}" > .env.local
 
       - name: Build project
+        env:
+          NODE_OPTIONS: --max_old_space_size=4096
         run: npm run build
+
+      - name: Verify build artifacts
+        run: |
+          ls -la .next/
+          ls -la .next/static/chunks/ | head -20
 
       - name: Join the tailnet (fob-prod-1 is reachable only over Tailscale)
         # tailscale/github-action v4.4.0, pinned to its commit
@@ -49,7 +62,9 @@ jobs:
           SSH="ssh -i private_key -o StrictHostKeyChecking=no"
           # First deploy: the server has no checkout yet, and rsync needs the folder.
           $SSH ${USER}@${HOST} '[ -d ~/log.fobrix.com/.git ] || git clone git@github.com:alexjv89/analytics.git ~/log.fobrix.com'
+          echo "Syncing .next folder to server..."
           rsync -avz -e "$SSH" --delete .next/ ${USER}@${HOST}:/home/${USER}/log.fobrix.com/.next/
+          echo "Syncing public folder to server..."
           rsync -avz -e "$SSH" --delete public/ ${USER}@${HOST}:/home/${USER}/log.fobrix.com/public/
           $SSH ${USER}@${HOST} '
             cd ~/log.fobrix.com &&
@@ -57,9 +72,18 @@ jobs:
             npm ci --omit=dev &&
             echo "${{ secrets.ENV_VARIABLES }}" > .env.local &&
             if pm2 describe log.fobrix.com > /dev/null 2>&1; then
+              echo "Process exists, restarting..." &&
               pm2 restart log.fobrix.com
             else
-              pm2 start "npm start -- -p 4003 -H 127.0.0.1" --name log.fobrix.com --exp-backoff-restart-delay=100
+              echo "Process not found, starting fresh..." &&
+              PORT=4003 pm2 start "npm start -- -H 127.0.0.1" --name log.fobrix.com --exp-backoff-restart-delay=100
             fi &&
-            pm2 save
+            pm2 save &&
+            echo "Checking the app answers on 127.0.0.1:4003..." &&
+            for i in $(seq 1 30); do
+              code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:4003/api/v1/health || true)
+              if [ "$code" -ge 200 ] 2>/dev/null && [ "$code" -lt 500 ]; then echo "App is up ($code)"; exit 0; fi
+              sleep 2
+            done
+            echo "App did not answer on 127.0.0.1:4003 within 60 s" && exit 1
           '

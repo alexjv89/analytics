@@ -43,7 +43,7 @@ export const Default = {
       { value: 'cards', label: 'Cards' }
     ],
   },
-  render: (args) => {
+  render: function Render(args) {
     const [value, setValue] = useState(args.value);
     return (
       <OutlineToggleGroup
@@ -71,7 +71,7 @@ export const ThreeOptions = {
       { value: 'list', label: 'List' }
     ],
   },
-  render: (args) => {
+  render: function Render(args) {
     const [value, setValue] = useState(args.value);
     return (
       <OutlineToggleGroup
@@ -100,7 +100,7 @@ export const ViewModes = {
       { value: 'calendar', label: 'Calendar' }
     ],
   },
-  render: (args) => {
+  render: function Render(args) {
     const [value, setValue] = useState(args.value);
     return (
       <OutlineToggleGroup
@@ -127,7 +127,7 @@ export const Interactive = {
       { value: 'cards', label: 'Cards' }
     ],
   },
-  render: (args) => {
+  render: function Render(args) {
     const [value, setValue] = useState(args.value);
     return (
       <div className="space-y-4">

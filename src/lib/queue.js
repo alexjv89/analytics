@@ -1,5 +1,9 @@
 import 'server-only';
-import PgBoss from 'pg-boss';
+import { PgBoss } from 'pg-boss';
+
+// pg-boss 12 can't migrate the `pgboss` schema of pg-boss 10, so it boots into a new schema and
+// creates it at the first start. The old `pgboss` schema stays untouched until devops drops it.
+export const QUEUE_SCHEMA = 'pgboss12';
 
 let boss = null;
 
@@ -18,14 +22,7 @@ async function initializeBoss() {
   try {
     boss = new PgBoss({
       connectionString: process.env.DB_APP,
-      schema: 'pgboss',
-      // Configuration options
-      newJobCheckInterval: 1000,       // Check for new jobs every 1 second
-      maxCheckInterval: 10000,         // Maximum interval between checks
-      archiveCompletedAfterSeconds: 60 * 60 * 24, // Archive completed jobs after 24 hours
-      deleteAfterDays: 7,              // Delete archived jobs after 7 days
-      retentionDays: 30,               // Keep job history for 30 days
-      monitorStateIntervalSeconds: 10,  // Monitor state every 10 seconds
+      schema: QUEUE_SCHEMA,
     });
 
     console.log(`🎯 [initializeBoss] PgBoss instance created, starting...`);
@@ -78,7 +75,7 @@ export async function addJob(jobName, data, options = {}) {
   try {
     const bossInstance = await getBoss();
     
-    // Create queue if it doesn't exist (pg-boss v10 requires this)
+    // Create queue if it doesn't exist (pg-boss requires a queue before send)
     try {
       await bossInstance.createQueue(jobName);
       console.log(`[addJob] Queue '${jobName}' ensured`);
@@ -108,8 +105,8 @@ export async function registerJobHandler(jobName, handler, options = {}) {
   const bossInstance = await getBoss();
   
   const defaultOptions = {
-    teamSize: 5,        // Number of concurrent jobs
-    teamConcurrency: 1, // Jobs per team member
+    batchSize: 1,        // Jobs per fetch
+    localConcurrency: 5, // Concurrent workers in this process
   };
 
   const handlerOptions = { ...defaultOptions, ...options };
@@ -117,7 +114,7 @@ export async function registerJobHandler(jobName, handler, options = {}) {
   console.log(`Registering job handler: ${jobName}`, handlerOptions);
   
   await bossInstance.work(jobName, handlerOptions, async (jobArray) => {
-    // pg-boss v10.3.2 passes jobs as arrays, extract job for ID logging
+    // pg-boss passes jobs as arrays, extract job for ID logging
     const job = jobArray[0];
     
     console.log(`🔧 [registerJobHandler] Processing job: ${jobName} (ID: ${job?.id})`);
@@ -148,11 +145,21 @@ export async function stopBoss() {
 }
 
 /**
+ * Count the jobs waiting in one queue, or in every queue (pg-boss 12 has no getQueueSize)
+ * @param {string} [name] - Queue name; all queues when omitted
+ * @returns {Promise<number>}
+ */
+export async function getQueuedCount(name) {
+  const bossInstance = await getBoss();
+  const queues = await bossInstance.getQueues(name ? [name] : undefined);
+  return queues.reduce((sum, queue) => sum + queue.queuedCount, 0);
+}
+
+/**
  * Get job statistics
  */
 export async function getJobStats() {
-  const bossInstance = await getBoss();
-  return await bossInstance.getQueueSize();
+  return await getQueuedCount();
 }
 
 /**
@@ -160,8 +167,7 @@ export async function getJobStats() {
  */
 export async function healthCheck() {
   try {
-    const bossInstance = await getBoss();
-    const stats = await bossInstance.getQueueSize();
+    const stats = await getQueuedCount();
     return {
       status: 'healthy',
       stats,
@@ -199,8 +205,7 @@ export async function testJobCreation() {
     console.log(`🎯 [testJobCreation] Test job result:`, { jobId, type: typeof jobId });
     
     // Check if job exists in database
-    const bossInstance = await getBoss();
-    const queueSize = await bossInstance.getQueueSize('test_job');
+    const queueSize = await getQueuedCount('test_job');
     console.log(`🎯 [testJobCreation] Queue size for test_job:`, queueSize);
     
     return {

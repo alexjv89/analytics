@@ -10,12 +10,6 @@ import AppBreadcrumbs from '@/components/AppBreadcrumbs';
 import MainContainer from '@/components/layout/MainContainer';
 
 export default function ListMembers({ params, org, members }) {
-	function RightButtons() {
-		return (
-			<AddMember params={params} />
-		)
-	}
-
 	const breadcrumbs = [
 		{ text: 'Projects', href: '/projects' },
 		{ text: `${org.name}`, href: `/projects/${params.o_id}/settings` },
@@ -23,7 +17,7 @@ export default function ListMembers({ params, org, members }) {
 		{ text: 'Members' },
 	];
 
-	const MembersContent = () => (
+	const membersContent = (
 		<div className="space-y-6">
 
 			<Table>
@@ -60,10 +54,10 @@ export default function ListMembers({ params, org, members }) {
 			<AppBreadcrumbs breadcrumbs={breadcrumbs} />
 			<MainContainer>
 				<div className="max-w-5xl">
-					<PageHeader header="Members" RightButtons={<RightButtons />} />
+					<PageHeader header="Members" RightButtons={<AddMember params={params} />} />
 					<SettingsContainer
 						columnOne={<SettingsNavigation params={params} />}
-						columnTwo={<MembersContent />}
+						columnTwo={membersContent}
 					/>
 				</div>
 			</MainContainer>

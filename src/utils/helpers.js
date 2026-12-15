@@ -1,5 +1,3 @@
-import * as XLSX from "xlsx";
-import CSV from "papaparse";
 
 export const formatDate = (dateString, format) => {
   const date = new Date(dateString);
@@ -59,40 +57,3 @@ export function getDisplayName(dataParser, accountName) {
 
   return `${bankName.toUpperCase()} XXX ${lastThreeDigits}`;
 }
-
-export async function readXLSXFiles(file) {
-  try {
-    let data;
-    
-    if (file instanceof ArrayBuffer) {
-      data = new Uint8Array(file);
-    } else {
-      const arrayBuffer = await file.arrayBuffer();
-      data = new Uint8Array(arrayBuffer);
-    }
-
-    const workbook = XLSX.read(data, { type: "array" });
-    const sheetName = workbook.SheetNames[0];
-    const worksheet = workbook.Sheets[sheetName];
-    const jsonData = XLSX.utils.sheet_to_json(worksheet, {
-      header: 1,
-      defval: "",
-    });
-    return jsonData;
-  } catch (error) {
-    console.error('Error reading XLSX file:', error);
-    throw error;
-  }
-}
-
-export async function readCSVFiles(file, options) {
-  try {
-    const arrayBuffer = await file.arrayBuffer();
-    const text = new TextDecoder().decode(arrayBuffer);
-    const jsonData = CSV.parse(text, options).data;
-    return jsonData;
-  } catch (error) {
-    console.error("Error reading CSV file:", error);
-    throw error;
-  }
-} 

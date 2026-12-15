@@ -46,3 +46,6 @@ cypress
 temp/*
 .mcp.json
 storybook-static/*
+
+junit.xml
+junit-storybook.xml

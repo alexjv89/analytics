@@ -1,6 +1,4 @@
-import { formatDate, formatCurrency, getDisplayName, readXLSXFiles, readCSVFiles } from '@/utils/helpers';
-import * as XLSX from 'xlsx';
-import CSV from 'papaparse';
+import { formatDate, formatCurrency, getDisplayName } from '@/utils/helpers';
 
 beforeEach(() => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -51,98 +49,5 @@ describe('getDisplayName', () => {
 
   test('throws error for unknown bank name', () => {
     expect(() => getDisplayName('unknown_bank', '1234567890123')).toThrow('Unknown bank name');
-  });
-});
-
-describe('readXLSXFiles', () => {
-  test('reads XLSX file correctly', async () => {
-    // Mock data
-    const mockData = [
-      ['Header1', 'Header2'],
-      ['Value1', 'Value2']
-    ];
-    
-    // Create mock file with arrayBuffer method
-    const mockArrayBuffer = new ArrayBuffer(8);
-    const mockFile = {
-      arrayBuffer: jest.fn().mockResolvedValue(mockArrayBuffer)
-    };
-    
-    // Mock XLSX.read and sheet_to_json
-    XLSX.read = jest.fn().mockReturnValue({
-      SheetNames: ['Sheet1'],
-      Sheets: {
-        Sheet1: {}
-      }
-    });
-    XLSX.utils.sheet_to_json = jest.fn().mockReturnValue(mockData);
-
-    const result = await readXLSXFiles(mockFile);
-    expect(result).toEqual(mockData);
-    expect(mockFile.arrayBuffer).toHaveBeenCalled();
-  });
-
-  test('handles ArrayBuffer input correctly', async () => {
-    const mockData = [
-      ['Header1', 'Header2'],
-      ['Value1', 'Value2']
-    ];
-    
-    const mockArrayBuffer = new ArrayBuffer(8);
-    
-    XLSX.read = jest.fn().mockReturnValue({
-      SheetNames: ['Sheet1'],
-      Sheets: {
-        Sheet1: {}
-      }
-    });
-    XLSX.utils.sheet_to_json = jest.fn().mockReturnValue(mockData);
-
-    const result = await readXLSXFiles(mockArrayBuffer);
-    expect(result).toEqual(mockData);
-  });
-
-  test('handles errors correctly', async () => {
-    const mockFile = {
-      arrayBuffer: jest.fn().mockRejectedValue(new Error('XLSX read error'))
-    };
-
-    await expect(readXLSXFiles(mockFile)).rejects.toThrow('XLSX read error');
-  });
-});
-
-describe('readCSVFiles', () => {
-  test('reads CSV file correctly', async () => {
-    // Mock data
-    const mockData = [
-      ['Header1', 'Header2'],
-      ['Value1', 'Value2']
-    ];
-
-    // Create mock file with arrayBuffer method
-    const mockArrayBuffer = new ArrayBuffer(8);
-    const mockFile = {
-      arrayBuffer: jest.fn().mockResolvedValue(mockArrayBuffer)
-    };
-
-    // Mock TextDecoder
-    global.TextDecoder = jest.fn().mockImplementation(() => ({
-      decode: jest.fn().mockReturnValue('mock,csv,data')
-    }));
-
-    // Mock CSV.parse
-    CSV.parse = jest.fn().mockReturnValue({ data: mockData });
-
-    const result = await readCSVFiles(mockFile, {});
-    expect(result).toEqual(mockData);
-    expect(mockFile.arrayBuffer).toHaveBeenCalled();
-  });
-
-  test('handles errors correctly', async () => {
-    const mockFile = {
-      arrayBuffer: jest.fn().mockRejectedValue(new Error('CSV parse error'))
-    };
-
-    await expect(readCSVFiles(mockFile)).rejects.toThrow('CSV parse error');
   });
 });

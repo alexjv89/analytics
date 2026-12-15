@@ -250,19 +250,6 @@ export default function JobsFilter({ searchParams }) {
         </div>
       </div>
 
-      <div>
-        <div className="flex items-center space-x-2">
-          <Checkbox
-            id="archive"
-            checked={searchParams.archive === "true"}
-            onCheckedChange={(checked) => updateURL("archive", checked ? "true" : "")}
-          />
-          <Label htmlFor="archive" className="text-sm cursor-pointer">
-            Include archived jobs
-          </Label>
-        </div>
-      </div>
-
       <div className="pt-4 border-t">
         <Button variant="outline" size="sm" onClick={clearAllFilters} className="w-full">
           Clear All Filters

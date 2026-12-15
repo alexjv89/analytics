@@ -47,55 +47,53 @@ export default function CreateAPIKey({ org, params }) {
     { text: 'Create' }
   ]
 
-  const APIKeyDetails = () => {
-    return (
-      <div className="space-y-6">
-        <AlertBox
-          color="success"
-          icon={<CheckCircle />}
-          message="New API Key created successfully"
-        />
-        
-        <Card className="max-w-md">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Key className="h-5 w-5" />
-              API Key Details
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableBody>
-                <TableRow>
-                  <TableCell className="font-medium">Name</TableCell>
-                  <TableCell className="font-mono text-sm">{showAPIData?.api_key.name}</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="font-medium">Key ID</TableCell>
-                  <TableCell className="font-mono text-sm">{showAPIData?.api_key.key}</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell className="font-medium">Secret</TableCell>
-                  <TableCell className="font-mono text-sm">{showAPIData?.api_key.secret}</TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+  const apiKeyDetails = (
+    <div className="space-y-6">
+      <AlertBox
+        color="success"
+        icon={<CheckCircle />}
+        message="New API Key created successfully"
+      />
+      
+      <Card className="max-w-md">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Key className="h-5 w-5" />
+            API Key Details
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableBody>
+              <TableRow>
+                <TableCell className="font-medium">Name</TableCell>
+                <TableCell className="font-mono text-sm">{showAPIData?.api_key.name}</TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell className="font-medium">Key ID</TableCell>
+                <TableCell className="font-mono text-sm">{showAPIData?.api_key.key}</TableCell>
+              </TableRow>
+              <TableRow>
+                <TableCell className="font-medium">Secret</TableCell>
+                <TableCell className="font-mono text-sm">{showAPIData?.api_key.secret}</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
-        <AlertBox
-          color="warning"
-          icon={<AlertTriangle />}
-          title="Please copy above details"
-          message="The API secret will only be shown now. It cannot be retrieved again. Please make sure you note the API secret. If you lose the API secret, you will have to generate a new API key."
-        />
-        
-        <Button asChild>
-          <a href={`/projects/${params.o_id}/settings/apikeys`}>Proceed</a>
-        </Button>
-      </div>
-    )
-  }
+      <AlertBox
+        color="warning"
+        icon={<AlertTriangle />}
+        title="Please copy above details"
+        message="The API secret will only be shown now. It cannot be retrieved again. Please make sure you note the API secret. If you lose the API secret, you will have to generate a new API key."
+      />
+      
+      <Button asChild>
+        <a href={`/projects/${params.o_id}/settings/apikeys`}>Proceed</a>
+      </Button>
+    </div>
+  )
 
   return (
     <>
@@ -148,7 +146,7 @@ export default function CreateAPIKey({ org, params }) {
                 </CardContent>
               </Card>
             )}
-            {!showForm && <APIKeyDetails />}
+            {!showForm && apiKeyDetails}
           </div>
         </div>
       </MainContainer>

@@ -2,6 +2,7 @@ import "server-only";
 import ListJobs from "./ListJobs";
 import { getDB } from '@/database';
 import { filterJobs } from "@/utils/server/filterJobs";
+import { QUEUE_SCHEMA } from "@/lib/queue";
 
 export const metadata = {
   title: "Queue Management - Staff",
@@ -14,15 +15,17 @@ export default async function Page({ searchParams }) {
   
   const page = parseInt(resolvedSearchParams.page || '1', 10);
   const pageSize = 100;
-  const includeArchive = resolvedSearchParams.archive === 'true';
   
   // Build filter conditions
   const { whereClause, params } = filterJobs({ searchParams: resolvedSearchParams });
   
+  // The JSX is built after the try/catch: React can't catch a render error from inside it.
+  let jobs = [];
+  let pageCount = 0;
+  let stats;
   try {
-    // Determine which table to query
-    const tableName = includeArchive ? 'pgboss.archive' : 'pgboss.job';
-    const orderColumn = includeArchive ? 'archived_on' : 'created_on';
+    // pg-boss 12 has no archive table: a completed job stays in the job table until it is deleted.
+    const tableName = `${QUEUE_SCHEMA}.job`;
     
     // Main jobs query with pagination
     const jobsQuery = `
@@ -38,11 +41,10 @@ export default async function Page({ searchParams }) {
         started_on,
         completed_on,
         output,
-        ${includeArchive ? 'archived_on,' : ''}
         dead_letter
       FROM ${tableName}
       ${whereClause}
-      ORDER BY ${orderColumn} DESC
+      ORDER BY created_on DESC
       LIMIT $${params.length + 1} OFFSET $${params.length + 2}
     `;
     
@@ -58,7 +60,7 @@ export default async function Page({ searchParams }) {
       SELECT 
         state,
         COUNT(*) as count
-      FROM pgboss.job
+      FROM ${tableName}
       GROUP BY state
       ORDER BY count DESC
     `;
@@ -76,10 +78,11 @@ export default async function Page({ searchParams }) {
     
     // Calculate pagination
     const totalJobs = parseInt(countResult[0]?.total || 0);
-    const pageCount = Math.ceil(totalJobs / pageSize);
+    pageCount = Math.ceil(totalJobs / pageSize);
+    jobs = jobsResult;
     
     // Process stats
-    const stats = {
+    stats = {
       total: totalJobs,
       byState: statsResult.reduce((acc, row) => {
         acc[row.state] = parseInt(row.count);
@@ -87,36 +90,26 @@ export default async function Page({ searchParams }) {
       }, {}),
       currentPage: page,
       pageSize,
-      includeArchive
     };
-    
-    return (
-      <ListJobs
-        jobs={jobsResult}
-        searchParams={resolvedSearchParams}
-        pageCount={pageCount}
-        stats={stats}
-      />
-    );
     
   } catch (error) {
     console.error("Error fetching jobs:", error);
     
-    // Return empty state on error
-    return (
-      <ListJobs
-        jobs={[]}
-        searchParams={resolvedSearchParams}
-        pageCount={0}
-        stats={{
-          total: 0,
-          byState: {},
-          currentPage: 1,
-          pageSize,
-          includeArchive,
-          error: error.message
-        }}
-      />
-    );
+    stats = {
+      total: 0,
+      byState: {},
+      currentPage: 1,
+      pageSize,
+      error: error.message
+    };
   }
+
+  return (
+    <ListJobs
+      jobs={jobs}
+      searchParams={resolvedSearchParams}
+      pageCount={pageCount}
+      stats={stats}
+    />
+  );
 }

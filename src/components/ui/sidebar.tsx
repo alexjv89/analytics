@@ -51,6 +51,15 @@ function useSidebar() {
   return context
 }
 
+function subscribeToStorage(onChange: () => void) {
+  window.addEventListener('storage', onChange)
+  return () => window.removeEventListener('storage', onChange)
+}
+
+function readFoldSidebar() {
+  return localStorage.getItem('fold_sidebar')
+}
+
 function SidebarProvider({
   defaultOpen = true,
   open: openProp,
@@ -67,31 +76,20 @@ function SidebarProvider({
   const isMobile = useIsMobile()
   const [openMobile, setOpenMobile] = React.useState(false)
 
-  // This is the internal state of the sidebar.
+  // This is the internal state of the sidebar, kept in localStorage (fold_sidebar = true means
+  // collapsed). The server render has no localStorage, so it uses defaultOpen.
   // We use openProp and setOpenProp for control from outside the component.
-  const [_open, _setOpen] = React.useState(defaultOpen)
-
-  // Load state from localStorage after hydration
-  React.useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('fold_sidebar')
-      if (saved !== null) {
-        const isFolded = saved === 'true'
-        _setOpen(!isFolded) // fold_sidebar = true means collapsed, so open = false
-      }
-    }
-  }, [])
+  const savedFold = React.useSyncExternalStore(subscribeToStorage, readFoldSidebar, () => null)
+  const _open = savedFold === null ? defaultOpen : savedFold !== 'true'
   const open = openProp ?? _open
   const setOpen = React.useCallback(
     (value: boolean | ((value: boolean) => boolean)) => {
       const openState = typeof value === "function" ? value(open) : value
       if (setOpenProp) {
         setOpenProp(openState)
-      } else {
-        _setOpen(openState)
       }
 
-      // This sets the localStorage to keep the sidebar state.
+      // This sets the localStorage to keep the sidebar state; the storage event updates _open.
       if (typeof window !== 'undefined') {
         const isFolded = !openState // open = false means folded = true
         localStorage.setItem('fold_sidebar', isFolded.toString())
@@ -620,10 +618,8 @@ function SidebarMenuSkeleton({
 }: React.ComponentProps<"div"> & {
   showIcon?: boolean
 }) {
-  // Random width between 50 to 90%.
-  const width = React.useMemo(() => {
-    return `${Math.floor(Math.random() * 40) + 50}%`
-  }, [])
+  // Random width between 50 to 90%, chosen once per skeleton.
+  const [width] = React.useState(() => `${Math.floor(Math.random() * 40) + 50}%`)
 
   return (
     <div

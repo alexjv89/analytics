@@ -1,5 +1,5 @@
 'use client'
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -19,13 +19,16 @@ export default function CustomTab({tabs=[], variant='plain', tabName='tab'}) {
     return tabs[0]?.slug || '';
   });
 
-  useEffect(() => {
-    const tabParam = searchParams.get(tabName);
+  // Follow the URL when its tab changes (back and forward): adjust the state during render.
+  const tabParam = searchParams.get(tabName);
+  const [prevTabParam, setPrevTabParam] = useState(tabParam);
+  if (tabParam !== prevTabParam) {
+    setPrevTabParam(tabParam);
     if (tabParam) {
       const tabExists = tabs.find(tab => tab.slug === tabParam);
       setActiveTab(tabExists ? tabParam : (tabs[0]?.slug || ''));
     }
-  }, [searchParams, tabs, tabName]);
+  }
 
   const handleTabChange = (newValue) => {
     setActiveTab(newValue);

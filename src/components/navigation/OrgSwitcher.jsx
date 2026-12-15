@@ -36,10 +36,7 @@ export function OrgSwitcher() {
 
   // Fetch current org only when o_id changes
   React.useEffect(() => {
-    if (!params?.o_id) {
-      setOrg(null);
-      return;
-    }
+    if (!params?.o_id) return;
 
     const fetchOrg = async () => {
       try {
@@ -55,12 +52,8 @@ export function OrgSwitcher() {
 
   // Fetch projects list only once and cache it
   React.useEffect(() => {
-    // If we already have cached projects, don't fetch again
-    if (cachedProjects) {
-      setListProjects(cachedProjects);
-      setLoading(false);
-      return;
-    }
+    // If we already have cached projects, the initial state holds them: don't fetch again
+    if (cachedProjects) return;
 
     // If there's already a pending request, wait for it
     if (projectsPromise) {

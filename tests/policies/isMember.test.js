@@ -1,69 +1,59 @@
-import isMember, { hardcodedAuth } from "@/policies/isMember"
-import db from "@/database"
-import {redirect, notFound} from 'next/navigation';
+import isMember from "@/policies/isMember"
+import { auth } from "@/auth"
+import { getDB } from "@/database"
+import { redirect } from "next/navigation"
 
+jest.mock("@/auth", () => ({ auth: jest.fn() }))
 
-// Mock the database module
-jest.mock("@/database", () => ({
-  __esModule: true,
-  default: {
-    Members: {
-      findOne: jest.fn()
-    },
-    Projects: {
-      findOne: jest.fn()
-    }
-  }
-}))
+const db = {
+  Members: { findOne: jest.fn() },
+  Projects: { findOne: jest.fn() },
+}
+jest.mock("@/database", () => ({ getDB: jest.fn() }))
 
-// Mock next/navigation
+// redirect() throws in Next.js, so the policy stops there.
 jest.mock("next/navigation", () => ({
-  redirect: jest.fn(),
-  notFound: jest.fn()
+  redirect: jest.fn(() => { throw new Error("NEXT_REDIRECT") }),
 }))
 
-describe('isMember', () => {
+describe("isMember", () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    getDB.mockReturnValue(db)
   })
 
-  it('returns mock data when no membership found', async () => {
-    db.Members.findOne.mockResolvedValue(null) // No membership found
-    db.Projects.findOne.mockResolvedValue(null) // No org found
+  it("redirects to /login when there is no session", async () => {
+    auth.mockResolvedValue(null)
 
-    const result = await isMember({ params: { o_id: 'org123' } })
-
-    expect(result.session).toEqual({
-      user: {
-        id: 'mock-user-1',
-        email: 'test@example.com',
-        name: 'Test User'
-      }
-    })
-    expect(result.membership).toEqual({
-      id: 'mock-membership-1',
-      user: 'mock-user-1',
-      org: 'org123',
-      role: 'admin'
-    })
-    expect(result.org).toEqual({
-      id: 'org123',
-      name: 'Demo Organization',
-      currency: 'USD'
-    })
+    await expect(isMember({ params: { o_id: "p1" } })).rejects.toThrow("NEXT_REDIRECT")
+    expect(redirect).toHaveBeenCalledWith("/login")
+    expect(db.Members.findOne).not.toHaveBeenCalled()
   })
 
-  it('returns real data when membership and org exist', async () => {
-    const mockMembership = { id: 'mem123', user: 'mock-user-1', org: 'org123' }
-    const mockOrg = { id: 'org123', name: 'Test Org' }
+  it("throws when the user is not a member of the project", async () => {
+    auth.mockResolvedValue({ user: { id: "u1" } })
+    db.Members.findOne.mockResolvedValue(null)
 
-    db.Members.findOne.mockResolvedValue(mockMembership)
-    db.Projects.findOne.mockResolvedValue(mockOrg)
+    await expect(isMember({ params: { o_id: "p1" } })).rejects.toThrow("Unauthorized - Not a member of this project")
+    expect(db.Members.findOne).toHaveBeenCalledWith({ where: { user: "u1", project: "p1" }, raw: true })
+  })
 
-    const result = await isMember({ params: { o_id: 'org123' } })
+  it("throws when the project does not exist", async () => {
+    auth.mockResolvedValue({ user: { id: "u1" } })
+    db.Members.findOne.mockResolvedValue({ id: "m1", user: "u1", project: "p1" })
+    db.Projects.findOne.mockResolvedValue(null)
 
-    expect(result.session.user.id).toBe('mock-user-1')
-    expect(result.org).toEqual(mockOrg)
-    expect(result.membership).toEqual(mockMembership)
+    await expect(isMember({ params: { o_id: "p1" } })).rejects.toThrow("Organization not found")
+  })
+
+  it("returns the session, project and membership for a member", async () => {
+    const session = { user: { id: "u1" } }
+    const membership = { id: "m1", user: "u1", project: "p1" }
+    const project = { id: "p1", name: "Test project" }
+    auth.mockResolvedValue(session)
+    db.Members.findOne.mockResolvedValue(membership)
+    db.Projects.findOne.mockResolvedValue(project)
+
+    await expect(isMember({ params: { o_id: "p1" } })).resolves.toEqual({ session, project, membership })
   })
 })

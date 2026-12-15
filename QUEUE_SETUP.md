@@ -22,7 +22,7 @@ All processes use the **exact same Next.js codebase** - no code duplication!
 ## Development Setup
 
 ### 1. Database Setup
-pg-boss uses your existing PostgreSQL database (`DB_APP` connection string). It will automatically create the necessary tables in the `pgboss` schema.
+pg-boss uses your existing PostgreSQL database (`DB_APP` connection string). It will automatically create the necessary tables in the `pgboss12` schema (`QUEUE_SCHEMA` in `src/lib/queue.js`). pg-boss 12 can't migrate the `pgboss` schema of pg-boss 10, so it uses a new one.
 
 ### 2. Running in Development
 
@@ -169,9 +169,9 @@ const health = await healthCheck();
 ```
 
 ### Database Tables  
-pg-boss creates these tables in the `pgboss` schema:
-- `job` - Active and pending jobs
-- `archive` - Completed/failed jobs (cleaned up after 24 hours)
+pg-boss creates these tables in the `pgboss12` schema, among others:
+- `job` - All jobs, including completed and failed ones until they are deleted (pg-boss 12 has no archive table)
+- `queue` - The queues
 - `version` - Schema version tracking
 
 ## Error Handling

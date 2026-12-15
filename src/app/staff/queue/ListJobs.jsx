@@ -221,7 +221,6 @@ export default function ListJobs({
     "has_retries",
     "data_search",
     "output_search",
-    "archive"
   ];
   
   const filter_applied = filter_fields.some(field => 

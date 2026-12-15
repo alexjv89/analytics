@@ -1,5 +1,5 @@
 import CreateOrg from "./CreateProject";
-import { createOrg } from "../action";
+import { createProject } from "../action";
 
 // Test utilities (for interaction tests)
 import { screen, userEvent, expect, waitFor } from "storybook/test";
@@ -54,8 +54,8 @@ export const HappyCase = {
   ),
   play: async ({ step }) => {
     await step("Mock successful org creation", async () => {
-      createOrg.mockClear();
-      createOrg.mockImplementation(async () => {
+      createProject.mockClear();
+      createProject.mockImplementation(async () => {
         await new Promise((resolve) => setTimeout(resolve, 800));
         return {
           createOrg: { id: "org-123", name: "Test Org" },
@@ -65,12 +65,12 @@ export const HappyCase = {
     });
 
     await step("Open create org modal", async () => {
-      const triggerButton = screen.getByRole("button", { name: /create org/i });
+      const triggerButton = screen.getByRole("button", { name: /create project/i });
       await userEvent.click(triggerButton);
 
       await expect(screen.getByRole("dialog")).toBeInTheDocument();
       await expect(
-        screen.getByText("Create new Organisation")
+        screen.getByText("Create new Project")
       ).toBeInTheDocument();
     });
 
@@ -125,9 +125,9 @@ export const ErrorCase = {
   ),
   play: async ({ step }) => {
     await step("Mock backend error", async () => {
-      createOrg.mockClear();
+      createProject.mockClear();
 
-      createOrg.mockImplementation(async () => {
+      createProject.mockImplementation(async () => {
         await new Promise((resolve) => setTimeout(resolve, 800));
         const mockError = new Error("Database connection failed");
         throw mockError;
@@ -135,7 +135,7 @@ export const ErrorCase = {
     });
 
     await step("Open create org modal", async () => {
-      const triggerButton = screen.getByRole("button", { name: /create org/i });
+      const triggerButton = screen.getByRole("button", { name: /create project/i });
       await userEvent.click(triggerButton);
 
       await expect(screen.getByRole("dialog")).toBeInTheDocument();

@@ -14,7 +14,7 @@ export default {
     layout: 'fullscreen',
   },
   argTypes: {
-    orgs: { control: 'object' },
+    projects: { control: 'object' },
   },
 };
 
@@ -43,18 +43,18 @@ const mockOrgs = [
 
 export const Default = {
   args: {
-    orgs: mockOrgs,
+    projects: mockOrgs,
   },
 };
 
 export const EmptyState = {
   args: {
-    orgs: [],
+    projects: [],
   },
 };
 
 export const SingleOrg = {
   args: {
-    orgs: [mockOrgs[0]],
+    projects: [mockOrgs[0]],
   },
 };

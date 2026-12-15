@@ -17,6 +17,9 @@ import { screen, userEvent, expect, waitFor } from 'storybook/test';
  */
 
 // Mock data for testing
+// The expiry input's min is today, so a fixed date goes stale: use the end of next year.
+const futureExpiry = `${new Date().getFullYear() + 1}-12-31`;
+
 const mockOrg = {
   id: 'org-456',
   name: 'Test Organization'
@@ -142,7 +145,7 @@ export const Default = {
       await userEvent.type(nameInput, 'Test API Key');
       
       const expiryInput = screen.getByLabelText(/expiry date/i);
-      await userEvent.type(expiryInput, '2025-12-31');
+      await userEvent.type(expiryInput, futureExpiry);
       
       // Submit form
       const submitButton = screen.getByRole('button', { name: /create api key/i });
@@ -161,7 +164,7 @@ export const Default = {
         expect(createApiKey).toHaveBeenCalledWith({
           orgId: mockOrg.id,
           name: 'Test API Key',
-          expires_at: '2025-12-31'
+          expires_at: futureExpiry
         });
       }, { timeout: 3000 });
     });
